@@ -70,6 +70,52 @@ jobs:
       - name: Test (all features)
         run: cargo test --all-features
 
+  test_windows_arm64:
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          target: aarch64-pc-windows-msvc
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.x"
+
+      - name: Build Windows ARM64 Binary (All features)
+        run: cargo build --verbose --locked --release --features lua52,lua53,lua54,luau,luajit,cfxlua --target aarch64-pc-windows-msvc
+        env:
+          CARGO_TARGET_DIR: output
+
+      - name: Validate Windows ARM64 Binary
+        shell: pwsh
+        run: |
+          ./.github/scripts/validate-windows-arm64.ps1 `
+            -BinaryPath "output/aarch64-pc-windows-msvc/release/stylua.exe"
+
+      - name: Package Windows ARM64 Binary
+        shell: pwsh
+        run: |
+          Compress-Archive `
+            -LiteralPath "output/aarch64-pc-windows-msvc/release/stylua.exe" `
+            -DestinationPath stylua-windows-aarch64.zip
+
+      - name: Test npm Package Wiring
+        shell: pwsh
+        run: |
+          ./.github/scripts/test-windows-arm64-npm.ps1 `
+            -BinaryPath "output/aarch64-pc-windows-msvc/release/stylua.exe"
+
+      - name: Upload Windows ARM64 Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: stylua-windows-aarch64
+          path: stylua-windows-aarch64.zip
+          if-no-files-found: error
+
   test_wasm:
     runs-on: ubuntu-latest
     steps:
