@@ -30,6 +30,9 @@ jobs:
           - os: windows-latest
             artifact-name: stylua-windows-x86_64
             cargo-target: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            artifact-name: stylua-windows-aarch64
+            cargo-target: aarch64-pc-windows-msvc
           - os: ubuntu-22.04
             artifact-name: stylua-linux-x86_64
             cargo-target: x86_64-unknown-linux-gnu
@@ -64,20 +67,29 @@ jobs:
         env:
           CARGO_TARGET_DIR: output
 
-      - name: Setup Archive + Extension
+      - name: Validate Windows ARM64 Binary
+        if: matrix.cargo-target == 'aarch64-pc-windows-msvc'
+        shell: pwsh
+        run: |
+          ./.github/scripts/validate-windows-arm64.ps1 `
+            -BinaryPath "output/${{ matrix.cargo-target }}/release/stylua.exe"
+
+      - name: Setup Archive + Extension (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path staging
+          Copy-Item "output/${{ matrix.cargo-target }}/release/stylua.exe" staging/
+          Compress-Archive -Path staging/* -DestinationPath release.zip
+
+      - name: Setup Archive + Extension (Unix)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p staging
-
-          if [ "${{ matrix.os }}" = "windows-latest" ]; then
-            cp "output/${{ matrix.cargo-target }}/release/stylua.exe" staging/
-            cd staging
-            7z a ../release.zip *
-          else
-            cp "output/${{ matrix.cargo-target }}/release/stylua" staging/
-            cd staging
-            zip ../release.zip *
-          fi
+          cp "output/${{ matrix.cargo-target }}/release/stylua" staging/
+          cd staging
+          zip ../release.zip *
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v4
@@ -187,16 +199,22 @@ jobs:
           name: stylua-windows-x86_64
           path: /tmp/artifacts/win32-x64
 
+      - name: Download Windows arm64 binary
+        uses: actions/download-artifact@v4
+        with:
+          name: stylua-windows-aarch64
+          path: /tmp/artifacts/win32-arm64
+
       - name: Extract binaries into platform packages
         run: |
-          for PLATFORM in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64; do
+          for PLATFORM in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64; do
             unzip -o /tmp/artifacts/$PLATFORM/release.zip \
               -d "$GITHUB_WORKSPACE/stylua-npm-bin/platforms/$PLATFORM/"
           done
 
       - name: Publish platform packages to npm
         run: |
-          for PLATFORM in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64; do
+          for PLATFORM in linux-x64 linux-arm64 darwin-x64 darwin-arm64 win32-x64 win32-arm64; do
             cd "$GITHUB_WORKSPACE/stylua-npm-bin/platforms/$PLATFORM"
             npm publish
           done

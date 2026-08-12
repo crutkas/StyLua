@@ -10,6 +10,7 @@ const PLATFORMS = {
   "darwin-x64":   { pkg: "@johnnymorganz/stylua-bin-darwin-x64",  bin: "stylua" },
   "darwin-arm64": { pkg: "@johnnymorganz/stylua-bin-darwin-arm64", bin: "stylua" },
   "win32-x64":    { pkg: "@johnnymorganz/stylua-bin-win32-x64",   bin: "stylua.exe" },
+  "win32-arm64":  { pkg: "@johnnymorganz/stylua-bin-win32-arm64", bin: "stylua.exe" },
 };
 
 const key = `${process.platform}-${process.arch}`;
